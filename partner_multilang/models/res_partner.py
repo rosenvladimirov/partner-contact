@@ -31,7 +31,6 @@ class Partner(models.Model):
             return translit(name, lang, reversed=True)
         return name
 
-
     name = fields.Char(translate=True)
     street = fields.Char(translate=True)
     street2 = fields.Char(translate=True)
@@ -51,6 +50,15 @@ class Partner(models.Model):
 
     display_lang = fields.Char(compute="_compute_display_lang")
 
+    @api.depends_context('lang')
+    @api.depends(
+        "is_company",
+        "name",
+        "parent_id.display_name",
+        "type",
+        "company_name",
+        "commercial_company_name",
+    )
     def _compute_display_name_proxy(self):
         display_lang = "display_name_en"
         lang_name = f'display_name_{self.env.user.lang.split("_")[0]}'
@@ -59,6 +67,7 @@ class Partner(models.Model):
                 display_lang = lang_name
             partner.display_name = getattr(partner, display_lang)
 
+    @api.depends_context('lang')
     def _inverse_display_name(self):
         display_lang = "display_name_en"
         lang_name = f'display_name_{self.env.user.lang.split("_")[0]}'
@@ -69,6 +78,7 @@ class Partner(models.Model):
                 name = self.partner_name_translate(name)
             partner.display_name = setattr(partner, display_lang, name)
 
+    @api.depends_context('lang')
     def _search_display_name(self, operator, value):
         display_lang = "display_name_en"
         lang_name = f'display_name_{self.env.user.lang.split("_")[0]}'
@@ -92,6 +102,7 @@ class Partner(models.Model):
         for partner in self:
             partner.display_name_en = names.get(partner.id)
 
+    @api.depends_context('lang')
     def _compute_display_lang(self):
         display_lang = "display_name_en"
         lang_name = f'display_name_{self.env.user.lang.split("_")[0]}'
@@ -100,6 +111,7 @@ class Partner(models.Model):
         for partner in self:
             partner.display_lang = display_lang
 
+    @api.depends_context('lang')
     @api.model
     def get_view(self, view_id=None, view_type="form", **options):
         result = super(Partner, self).get_view(
@@ -114,6 +126,7 @@ class Partner(models.Model):
             result["arch"] = etree.tostring(doc, encoding="unicode")
         return result
 
+    @api.depends_context('lang')
     def _force_address(self, vals):
         partner = self.with_context(**dict(self._context, lang="en_US"))
         lang_name = f'display_name_{self.env.user.lang.split("_")[0]}'
@@ -123,6 +136,7 @@ class Partner(models.Model):
             if vals.get("street") and partner.street != vals["street"]:
                 partner.street = self.partner_name_translate(vals["street"])
 
+    @api.depends_context('lang')
     def _force_display_names(self, vals):
         ctx = {"lang": self.env.user.lang}
         partner = self.with_context(**ctx)
@@ -167,7 +181,7 @@ class Partner(models.Model):
     def write(self, vals):
         res = super().write(vals)
         for partner in self:
-            if vals.get("name"):
+            if vals.get("name") or vals.get("parent_id"):
                 partner._force_display_names({})
             if vals.get("street") or vals.get("city"):
                 partner._force_address(vals)
