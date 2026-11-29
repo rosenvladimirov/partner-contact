@@ -18,12 +18,8 @@
             <field name="function" position="after">
                 <field name="fax" placeholder="Fax..." widget="phone" />
             </field>
-            <xpath
-                expr="//field[@name='child_ids']/form//field[@name='mobile']"
-                position="after"
-            >
-                <field name="fax" placeholder="Fax..." widget="phone" />
-            </xpath>
+            <!-- 19: контактната подформа (child_ids) вече няма mobile/phone/function —
+                 факсът на подконтакта отпада; остава на главната + simple формата. -->
         </field>
     </record>
 </odoo>
